@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>כניסה למערכת</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="center-page">
+  <div class="card login-card">
+    <div class="logo">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+        <rect width="48" height="48" rx="12" fill="#0073ea"/>
+        <path d="M14 24a10 10 0 1 1 20 0 10 10 0 0 1-20 0z" fill="white" opacity="0.2"/>
+        <path d="M20 20h8v8h-8z" fill="white"/>
+      </svg>
+    </div>
+    <h1>כניסה למערכת</h1>
+    <p class="subtitle">אנא הזן את פרטי הכניסה שלך</p>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="username">שם משתמש</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          placeholder="הכנס שם משתמש"
+          autocomplete="username"
+          required
+        />
+      </div>
+      <div class="form-group">
+        <label for="password">סיסמה</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="הכנס סיסמה"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+      <div id="loginError" class="error-msg hidden"></div>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+        <span id="loginText">כניסה</span>
+        <span id="loginSpinner" class="spinner hidden"></span>
+      </button>
+    </form>
+  </div>
+
+  <script>
+    // Redirect if already logged in
+    if (localStorage.getItem('token')) {
+      window.location.href = '/app.html';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const errorEl = document.getElementById('loginError');
+      const spinner = document.getElementById('loginSpinner');
+      const text = document.getElementById('loginText');
+
+      errorEl.classList.add('hidden');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      text.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.token) {
+          localStorage.setItem('token', data.token);
+          window.location.href = '/app.html';
+        } else {
+          errorEl.textContent = data.error || 'שגיאה בהתחברות';
+          errorEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errorEl.textContent = 'שגיאת חיבור לשרת';
+        errorEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+        text.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
