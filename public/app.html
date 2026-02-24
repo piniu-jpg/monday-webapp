@@ -3,12 +3,123 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>חיפוש לקוח</title>
+  <title>מערכת לקוחות</title>
   <link rel="stylesheet" href="/style.css" />
+  <style>
+    /* ── Form-specific styles ── */
+    .form-card { max-width: 680px; margin: 0 auto 40px; }
+
+    .person-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid var(--blue-light);
+    }
+    .person-avatar {
+      width: 52px; height: 52px;
+      background: var(--blue-light);
+      color: var(--blue);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; font-weight: 700; flex-shrink: 0;
+    }
+    .person-name { font-size: 1.25rem; font-weight: 700; color: var(--gray-800); }
+    .person-id   { font-size: 0.8rem; color: var(--gray-400); margin-top: 2px; }
+
+    .fields-list { display: flex; flex-direction: column; gap: 18px; }
+
+    .field-row { display: flex; flex-direction: column; gap: 6px; }
+    .field-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--gray-600);
+    }
+    .field-label .required { color: var(--blue); margin-right: 2px; }
+
+    .field-input,
+    .field-select,
+    .field-textarea,
+    .field-date {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: 0.97rem;
+      font-family: inherit;
+      color: var(--gray-800);
+      background: white;
+      direction: rtl;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .field-input:focus,
+    .field-select:focus,
+    .field-textarea:focus,
+    .field-date:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(0,115,234,.12);
+    }
+    .field-select {
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fa6b2' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+      padding-left: 36px;
+    }
+    .field-textarea {
+      min-height: 100px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+    .field-date { direction: ltr; text-align: right; }
+
+    /* Changed indicator */
+    .field-row.changed .field-input,
+    .field-row.changed .field-select,
+    .field-row.changed .field-textarea,
+    .field-row.changed .field-date {
+      border-color: var(--blue);
+      background: #f0f6ff;
+    }
+    .field-row.changed .field-label::after {
+      content: ' ✎';
+      color: var(--blue);
+      font-size: 0.8rem;
+    }
+
+    /* Save bar */
+    .save-bar {
+      position: sticky;
+      bottom: 0;
+      background: white;
+      border-top: 1px solid var(--gray-200);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 -4px 16px rgba(0,0,0,.07);
+      margin-top: 28px;
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    .save-bar .changes-count {
+      font-size: 0.9rem;
+      color: var(--gray-400);
+    }
+    .save-bar .changes-count.has-changes { color: var(--blue); font-weight: 600; }
+    .btn-save {
+      min-width: 140px;
+      justify-content: center;
+    }
+    .btn-save:disabled { background: var(--gray-200); color: var(--gray-400); cursor: not-allowed; }
+    .btn-save:disabled:active { transform: none; }
+  </style>
 </head>
 <body>
 
-  <!-- Header -->
   <header class="app-header">
     <div class="header-content">
       <div class="header-logo">
@@ -22,23 +133,16 @@
     </div>
   </header>
 
-  <!-- Main content -->
   <main class="container">
 
-    <!-- Search section -->
-    <section class="card search-card" id="searchSection">
+    <!-- Search -->
+    <section class="card search-card">
       <h2>חיפוש לפי מספר טלפון</h2>
       <p class="subtitle">הזן מספר טלפון כדי למצוא את פרטי הלקוח</p>
       <form id="searchForm" class="search-form">
         <div class="search-input-group">
-          <input
-            type="tel"
-            id="phoneInput"
-            placeholder="לדוגמה: 0501234567"
-            class="search-input"
-            autocomplete="tel"
-            required
-          />
+          <input type="tel" id="phoneInput" placeholder="לדוגמה: 0501234567"
+                 class="search-input" autocomplete="tel" required />
           <button type="submit" class="btn btn-primary" id="searchBtn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -51,9 +155,8 @@
       <div id="searchError" class="error-msg hidden"></div>
     </section>
 
-    <!-- Results section -->
+    <!-- Results -->
     <section id="resultsSection" class="hidden">
-      <!-- No results -->
       <div id="noResults" class="card empty-state hidden">
         <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#c0c0c0" stroke-width="1.5">
           <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -61,184 +164,229 @@
         <p>לא נמצאו רשומות עבור מספר זה</p>
         <button class="btn btn-ghost btn-sm" onclick="resetSearch()">חיפוש חדש</button>
       </div>
-
-      <!-- Records -->
       <div id="recordsList"></div>
     </section>
 
   </main>
 
-  <!-- Save notification -->
-  <div id="saveNotification" class="notification hidden"></div>
+  <div id="toast" class="notification hidden"></div>
 
   <script>
     const token = localStorage.getItem('token');
     if (!token) window.location.href = '/';
 
-    // ── Search ──────────────────────────────────────────────────────────────
+    // ── Search ────────────────────────────────────────────────────────────
     document.getElementById('searchForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const phone = document.getElementById('phoneInput').value.trim();
       if (!phone) return;
-      await searchByPhone(phone);
+      await doSearch(phone);
     });
 
-    async function searchByPhone(phone) {
-      const errorEl = document.getElementById('searchError');
-      const searchBtn = document.getElementById('searchBtn');
-      const searchText = document.getElementById('searchText');
-      const searchSpinner = document.getElementById('searchSpinner');
+    async function doSearch(phone) {
+      const errEl  = document.getElementById('searchError');
+      const btn    = document.getElementById('searchBtn');
+      const txt    = document.getElementById('searchText');
+      const spin   = document.getElementById('searchSpinner');
 
-      errorEl.classList.add('hidden');
-      searchBtn.disabled = true;
-      searchText.classList.add('hidden');
-      searchSpinner.classList.remove('hidden');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      txt.classList.add('hidden');
+      spin.classList.remove('hidden');
 
       try {
         const res = await fetch(`/api/search?phone=${encodeURIComponent(phone)}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-
-        if (res.status === 401) {
-          logout();
-          return;
-        }
-
+        if (res.status === 401) { logout(); return; }
         const data = await res.json();
-
         if (!res.ok) {
-          errorEl.textContent = data.error || 'שגיאה בחיפוש';
-          errorEl.classList.remove('hidden');
+          errEl.textContent = data.error || 'שגיאה בחיפוש';
+          errEl.classList.remove('hidden');
           return;
         }
-
         renderResults(data.items || []);
-      } catch (err) {
-        errorEl.textContent = 'שגיאת חיבור לשרת';
-        errorEl.classList.remove('hidden');
+      } catch {
+        errEl.textContent = 'שגיאת חיבור לשרת';
+        errEl.classList.remove('hidden');
       } finally {
-        searchBtn.disabled = false;
-        searchText.classList.remove('hidden');
-        searchSpinner.classList.add('hidden');
+        btn.disabled = false;
+        txt.classList.remove('hidden');
+        spin.classList.add('hidden');
       }
     }
 
-    // ── Render results ───────────────────────────────────────────────────────
+    // ── Render ────────────────────────────────────────────────────────────
     function renderResults(items) {
-      const resultsSection = document.getElementById('resultsSection');
-      const noResults = document.getElementById('noResults');
-      const recordsList = document.getElementById('recordsList');
+      const section = document.getElementById('resultsSection');
+      const noRes   = document.getElementById('noResults');
+      const list    = document.getElementById('recordsList');
 
-      resultsSection.classList.remove('hidden');
-      recordsList.innerHTML = '';
+      section.classList.remove('hidden');
+      list.innerHTML = '';
 
-      if (items.length === 0) {
-        noResults.classList.remove('hidden');
-        return;
-      }
+      if (!items.length) { noRes.classList.remove('hidden'); return; }
+      noRes.classList.add('hidden');
 
-      noResults.classList.add('hidden');
-
-      items.forEach((item, idx) => {
-        const card = document.createElement('div');
-        card.className = 'card record-card';
-        card.innerHTML = `
-          <div class="record-header">
-            <div class="record-title">
-              <span class="record-badge">${idx + 1}</span>
-              <div class="field-editable" data-item-id="${item.id}" data-is-name="true">
-                <span class="field-display-value">${escHtml(item.name)}</span>
-                <input class="field-input hidden" value="${escAttr(item.name)}" />
-                <div class="field-actions hidden">
-                  <button class="btn btn-success btn-xs" onclick="saveField(this)">שמור</button>
-                  <button class="btn btn-ghost btn-xs" onclick="cancelEdit(this)">ביטול</button>
-                </div>
-              </div>
-            </div>
-            <span class="record-id">ID: ${item.id}</span>
-          </div>
-          <div class="columns-grid">
-            ${item.column_values.map(col => renderColumn(item.id, col)).join('')}
-          </div>
-        `;
-        recordsList.appendChild(card);
-      });
+      items.forEach(item => list.appendChild(buildRecordCard(item)));
     }
 
-    function renderColumn(itemId, col) {
-      const displayValue = col.text || '—';
+    function buildRecordCard(item) {
+      const card = document.createElement('div');
+      card.className = 'card form-card';
+      card.dataset.itemId = item.id;
 
-      if (!col.editable) {
-        return `
-          <div class="column-item readonly">
-            <div class="column-label">${escHtml(col.title)}</div>
-            <div class="column-value readonly-value">${escHtml(displayValue)}</div>
-          </div>
-        `;
-      }
+      // Avatar initials from name
+      const initials = item.name.split(' ').map(w => w[0]).slice(0, 2).join('');
 
-      return `
-        <div class="column-item">
-          <div class="column-label">${escHtml(col.title)}</div>
-          <div class="field-editable" data-item-id="${itemId}" data-column-id="${col.id}">
-            <span class="field-display-value column-value">${escHtml(displayValue)}</span>
-            <input class="field-input hidden" value="${escAttr(col.text || '')}" />
-            <div class="field-actions hidden">
-              <button class="btn btn-success btn-xs" onclick="saveField(this)">שמור</button>
-              <button class="btn btn-ghost btn-xs" onclick="cancelEdit(this)">ביטול</button>
-            </div>
+      card.innerHTML = `
+        <div class="person-header">
+          <div class="person-avatar">${escHtml(initials)}</div>
+          <div>
+            <div class="person-name">${escHtml(item.name)}</div>
+            <div class="person-id">מזהה: ${item.id}</div>
           </div>
         </div>
+        <div class="fields-list" id="fields-${item.id}"></div>
+        <div class="save-bar">
+          <span class="changes-count" id="count-${item.id}">אין שינויים</span>
+          <button class="btn btn-primary btn-save" id="save-${item.id}" disabled onclick="saveRecord('${item.id}')">
+            שמור שינויים
+          </button>
+        </div>
       `;
+
+      const fieldsList = card.querySelector(`#fields-${item.id}`);
+      item.fields.forEach(field => {
+        fieldsList.appendChild(buildFieldRow(item.id, field));
+      });
+
+      return card;
     }
 
-    // ── Inline editing ───────────────────────────────────────────────────────
-    document.addEventListener('click', (e) => {
-      // Click on display value to start editing
-      if (e.target.classList.contains('field-display-value')) {
-        const container = e.target.closest('.field-editable');
-        if (!container) return;
-        startEdit(container);
+    function buildFieldRow(itemId, field) {
+      const row = document.createElement('div');
+      row.className = 'field-row';
+      row.dataset.fieldId   = field.id;
+      row.dataset.fieldType = field.type;
+      row.dataset.original  = field.text || '';
+
+      const labelEl = document.createElement('label');
+      labelEl.className = 'field-label';
+      labelEl.textContent = field.label;
+      labelEl.setAttribute('for', `f-${itemId}-${field.id}`);
+      row.appendChild(labelEl);
+
+      let inputEl;
+
+      if (field.type === 'status' && field.options?.length) {
+        // Dropdown
+        inputEl = document.createElement('select');
+        inputEl.className = 'field-select';
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '— בחר —';
+        inputEl.appendChild(emptyOpt);
+        field.options.forEach(opt => {
+          const o = document.createElement('option');
+          o.value = opt;
+          o.textContent = opt;
+          if (opt === field.text) o.selected = true;
+          inputEl.appendChild(o);
+        });
+        if (!field.text) inputEl.value = '';
+
+      } else if (field.type === 'long_text') {
+        inputEl = document.createElement('textarea');
+        inputEl.className = 'field-textarea';
+        inputEl.value = field.text || '';
+
+      } else if (field.type === 'date') {
+        inputEl = document.createElement('input');
+        inputEl.type = 'date';
+        inputEl.className = 'field-date';
+        inputEl.value = field.text || '';
+
+      } else {
+        inputEl = document.createElement('input');
+        inputEl.type = 'text';
+        inputEl.className = 'field-input';
+        inputEl.value = field.text || '';
+        if (field.type === 'phone') inputEl.setAttribute('inputmode', 'tel');
       }
-    });
 
-    function startEdit(container) {
-      const displayEl = container.querySelector('.field-display-value');
-      const inputEl = container.querySelector('.field-input');
-      const actionsEl = container.querySelector('.field-actions');
+      inputEl.id = `f-${itemId}-${field.id}`;
+      inputEl.addEventListener('input', () => trackChanges(itemId));
+      inputEl.addEventListener('change', () => trackChanges(itemId));
+      row.appendChild(inputEl);
 
-      displayEl.classList.add('hidden');
-      inputEl.classList.remove('hidden');
-      actionsEl.classList.remove('hidden');
-      inputEl.focus();
-      inputEl.select();
+      return row;
     }
 
-    function cancelEdit(btn) {
-      const container = btn.closest('.field-editable');
-      const displayEl = container.querySelector('.field-display-value');
-      const inputEl = container.querySelector('.field-input');
-      const actionsEl = container.querySelector('.field-actions');
+    // ── Change tracking ───────────────────────────────────────────────────
+    function trackChanges(itemId) {
+      const card = document.querySelector(`[data-item-id="${itemId}"]`);
+      if (!card) return;
 
-      inputEl.value = displayEl.textContent === '—' ? '' : displayEl.textContent;
-      displayEl.classList.remove('hidden');
-      inputEl.classList.add('hidden');
-      actionsEl.classList.add('hidden');
+      const rows = card.querySelectorAll('.field-row');
+      let changedCount = 0;
+
+      rows.forEach(row => {
+        const input = row.querySelector('input, select, textarea');
+        if (!input) return;
+        const original = row.dataset.original;
+        const current  = input.value;
+        const changed  = current !== original;
+        row.classList.toggle('changed', changed);
+        if (changed) changedCount++;
+      });
+
+      const countEl = document.getElementById(`count-${itemId}`);
+      const saveBtn = document.getElementById(`save-${itemId}`);
+
+      if (changedCount === 0) {
+        countEl.textContent = 'אין שינויים';
+        countEl.classList.remove('has-changes');
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'שמור שינויים';
+      } else {
+        countEl.textContent = `${changedCount} שינוי${changedCount > 1 ? 'ם' : ''} ממתינ${changedCount > 1 ? 'ים' : ''}`;
+        countEl.classList.add('has-changes');
+        saveBtn.disabled = false;
+        saveBtn.textContent = `שמור ${changedCount} שינוי${changedCount > 1 ? 'ם' : ''}`;
+      }
     }
 
-    async function saveField(btn) {
-      const container = btn.closest('.field-editable');
-      const displayEl = container.querySelector('.field-display-value');
-      const inputEl = container.querySelector('.field-input');
-      const actionsEl = container.querySelector('.field-actions');
+    // ── Save ──────────────────────────────────────────────────────────────
+    async function saveRecord(itemId) {
+      const card    = document.querySelector(`[data-item-id="${itemId}"]`);
+      const saveBtn = document.getElementById(`save-${itemId}`);
+      const rows    = card.querySelectorAll('.field-row');
 
-      const itemId = container.dataset.itemId;
-      const columnId = container.dataset.columnId;
-      const isName = container.dataset.isName === 'true';
-      const newValue = inputEl.value.trim();
+      // Collect changed fields
+      const changes = [];
+      rows.forEach(row => {
+        const input    = row.querySelector('input, select, textarea');
+        if (!input) return;
+        const original = row.dataset.original;
+        const current  = input.value;
+        if (current === original) return;
 
-      btn.disabled = true;
-      btn.textContent = '...';
+        const fieldId   = row.dataset.fieldId;
+        const fieldType = row.dataset.fieldType;
+
+        if (fieldId === '__name__') {
+          changes.push({ isName: true, value: current });
+        } else {
+          changes.push({ columnId: fieldId, type: fieldType, value: current });
+        }
+      });
+
+      if (!changes.length) return;
+
+      const origText = saveBtn.textContent;
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'שומר...';
 
       try {
         const res = await fetch('/api/update', {
@@ -247,33 +395,42 @@
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ itemId, columnId, value: newValue, isName })
+          body: JSON.stringify({ itemId, changes })
         });
 
         const data = await res.json();
 
         if (!res.ok) {
-          showNotification(data.error || 'שגיאה בשמירה', 'error');
-          btn.disabled = false;
-          btn.textContent = 'שמור';
+          showToast(data.error || 'שגיאה בשמירה', 'error');
+          saveBtn.disabled = false;
+          saveBtn.textContent = origText;
           return;
         }
 
-        // Update display
-        displayEl.textContent = newValue || '—';
-        displayEl.classList.remove('hidden');
-        inputEl.classList.add('hidden');
-        actionsEl.classList.add('hidden');
+        // Update original values so fields reset to "unchanged"
+        rows.forEach(row => {
+          const input = row.querySelector('input, select, textarea');
+          if (!input) return;
+          if (input.value !== row.dataset.original) {
+            row.dataset.original = input.value;
+            row.classList.remove('changed');
+          }
+        });
 
-        showNotification('הנתונים עודכנו בהצלחה ✓', 'success');
-      } catch (err) {
-        showNotification('שגיאת חיבור לשרת', 'error');
-        btn.disabled = false;
-        btn.textContent = 'שמור';
+        document.getElementById(`count-${itemId}`).textContent = 'אין שינויים';
+        document.getElementById(`count-${itemId}`).classList.remove('has-changes');
+        saveBtn.textContent = 'שמור שינויים';
+        saveBtn.disabled = true;
+
+        showToast(`נשמר בהצלחה ✓ (${data.updated} שדות עודכנו)`, 'success');
+      } catch {
+        showToast('שגיאת חיבור לשרת', 'error');
+        saveBtn.disabled = false;
+        saveBtn.textContent = origText;
       }
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
+    // ── Helpers ───────────────────────────────────────────────────────────
     function resetSearch() {
       document.getElementById('resultsSection').classList.add('hidden');
       document.getElementById('phoneInput').value = '';
@@ -285,26 +442,18 @@
       window.location.href = '/';
     }
 
-    function showNotification(msg, type = 'success') {
-      const el = document.getElementById('saveNotification');
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
       el.textContent = msg;
       el.className = `notification notification-${type}`;
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 3000);
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 4000);
     }
 
-    function escHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function escAttr(str) {
-      if (!str) return '';
-      return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
   </script>
 </body>
