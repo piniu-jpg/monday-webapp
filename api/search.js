@@ -27,6 +27,11 @@ module.exports = async (req, res) => {
   const query = `
     query {
       boards(ids: [${boardId}]) {
+        columns {
+          id
+          title
+          type
+        }
         items_page(
           limit: 20
           query_params: {
@@ -38,7 +43,6 @@ module.exports = async (req, res) => {
             name
             column_values {
               id
-              title
               text
               type
               value
@@ -67,13 +71,21 @@ module.exports = async (req, res) => {
       return res.status(500).json({ error: 'שגיאה בחיבור ל-Monday.com', details: data.errors });
     }
 
-    const items = data.data?.boards?.[0]?.items_page?.items || [];
+    const board = data.data?.boards?.[0];
+    const items = board?.items_page?.items || [];
 
-    // Mark which columns are editable
+    // Build a title lookup map from columns
+    const columnTitles = {};
+    (board?.columns || []).forEach(col => {
+      columnTitles[col.id] = col.title;
+    });
+
+    // Mark which columns are editable and add titles
     const enrichedItems = items.map(item => ({
       ...item,
       column_values: item.column_values.map(col => ({
         ...col,
+        title: columnTitles[col.id] || col.id,
         editable: !READ_ONLY_TYPES.includes(col.type)
       }))
     }));
